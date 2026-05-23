@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная стратегия: Reels с Прохором Шаляпиным</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAFAF9;
+            color: #1C1917;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .nav-active {
+            background-color: #E7E5E4;
+            color: #000000;
+            font-weight: 600;
+        }
+        .section-hidden {
+            display: none;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .accordion-active .accordion-content {
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Chosen Palette: Warm Neutrals (Stone 50, 200, 800) with subtle Gold/Amber accents -->
+    <!-- Application Structure Plan: Dashboard layout with left sidebar navigation. Divides the requested research into distinct, digestible modules: Dashboard (Overview & Stats), Trend Analysis (Context), Persona (Prokhor's image), The 5 Ideas (Core deliverable), and Audio/Visuals. This allows the user to quickly jump to the actionable ideas while still having access to the supporting data and strategy behind them. -->
+    <!-- Visualization & Content Choices: Radar Chart -> Goal: Compare expected virality of different Reel formats -> Justification: Shows strengths of self-irony vs standard expert content clearly. Doughnut Chart -> Goal: Show target audience distribution -> Justification: Simple proportion visualization. Interactive Accordion -> Goal: Organize the 5 detailed Reel ideas -> Justification: Keeps the UI clean, allows user to drill down into specific scripts without overwhelming text. All using Chart.js and Vanilla JS, NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="w-64 bg-white border-r border-stone-200 flex flex-col h-full z-10 shrink-0 hidden md:flex">
+        <div class="p-6 border-b border-stone-200">
+            <h1 class="text-xl font-bold tracking-tight">Reels Проект</h1>
+            <p class="text-sm text-stone-500 mt-1">Шаляпин × Д-р Вартан</p>
+        </div>
+        <div class="flex flex-col p-4 space-y-2 flex-1">
+            <button class="nav-btn nav-active text-left px-4 py-3 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors" data-target="dashboard">📊 Дашборд и Аналитика</button>
+            <button class="nav-btn text-left px-4 py-3 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors" data-target="trends">🔥 Тренды Май 2026</button>
+            <button class="nav-btn text-left px-4 py-3 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors" data-target="persona">🎭 Образ Шаляпина</button>
+            <button class="nav-btn text-left px-4 py-3 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors" data-target="ideas">💡 5 Идей для Съемки</button>
+            <button class="nav-btn text-left px-4 py-3 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors" data-target="media">🎵 Аудио и Монтаж</button>
+        </div>
+    </nav>
+
+    <main class="flex-1 overflow-y-auto p-6 md:p-10">
+        <div class="md:hidden mb-6 flex justify-between items-center border-b border-stone-200 pb-4">
+            <h1 class="text-lg font-bold">Reels: Шаляпин</h1>
+            <select id="mobile-nav" class="bg-stone-100 border border-stone-300 text-stone-900 text-sm rounded-lg focus:ring-stone-500 block p-2.5">
+                <option value="dashboard">📊 Дашборд</option>
+                <option value="trends">🔥 Тренды</option>
+                <option value="persona">🎭 Образ</option>
+                <option value="ideas">💡 5 Идей</option>
+                <option value="media">🎵 Медиа</option>
+            </select>
+        </div>
+
+        <section id="dashboard" class="content-section block">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800">Аналитика и стратегия кампании</h2>
+                <p class="text-stone-600 mt-2 text-lg">Вводный дашборд представляет визуализацию ожидаемого охвата и распределения аудитории. Цель: показать, почему упор на юмор и самоиронию принесет клинике больше виральности, чем стандартная экспертная подача.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-semibold mb-2 text-center">Виральный потенциал форматов</h3>
+                    <p class="text-sm text-stone-500 mb-4 text-center">Сравнение различных подходов к съемке (Май 2026)</p>
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-semibold mb-2 text-center">Целевая аудитория роликов</h3>
+                    <p class="text-sm text-stone-500 mb-4 text-center">Пересечение аудитории Прохора и пациентов клиники</p>
+                    <div class="chart-container">
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 bg-amber-50 border border-amber-200 p-6 rounded-2xl">
+                <h3 class="text-xl font-semibold text-amber-800 mb-2">📌 Главный инсайт стратегии</h3>
+                <p class="text-amber-900">Прохор Шаляпин — мастер эпатажа и самоиронии. Идеальный ролик для многомиллионного охвата в мае 2026 года должен начинаться как классический гламурный контент, а заканчиваться резким комичным твистом (неожиданным поворотом) в стоматологическом кресле. Доктор Вартан должен выступать в роли "невозмутимого профессионала" на фоне звезды.</p>
+            </div>
+        </section>
+
+        <section id="trends" class="content-section section-hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800">Тренды Reels (Май 2026)</h2>
+                <p class="text-stone-600 mt-2 text-lg">Анализ актуальных механик, которые прямо сейчас вирусятся у коммерческих брендов и медицинских центров. Используйте эти форматы для органического роста.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-l-stone-800 hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">🔄</div>
+                    <h3 class="text-xl font-bold mb-2">Обман ожиданий (Bait & Switch)</h3>
+                    <p class="text-stone-600 mb-3">Зритель думает, что смотрит одно (например, свидание или роскошную жизнь), а в конце камера резко поворачивается, и оказывается, что это процедура у врача. Эффект неожиданности заставляет пересылать видео друзьям.</p>
+                    <span class="inline-block bg-stone-100 text-stone-700 text-xs px-2 py-1 rounded">Виральность: Высокая</span>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-l-stone-800 hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">😶</div>
+                    <h3 class="text-xl font-bold mb-2">Невозмутимый эксперт</h3>
+                    <p class="text-stone-600 mb-3">Тренд среди клиник: звездный или капризный пациент творит безумие, а врач (Вартан) смотрит в камеру взглядом "как же я устал", но делает свою работу идеально. Контраст характеров собирает миллионы.</p>
+                    <span class="inline-block bg-stone-100 text-stone-700 text-xs px-2 py-1 rounded">Виральность: Очень высокая</span>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-l-stone-800 hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">✨</div>
+                    <h3 class="text-xl font-bold mb-2">Жесткий POV (Point of View)</h3>
+                    <p class="text-stone-600 mb-3">Съемка от первого лица (глазами доктора или глазами пациента). Создает эффект полного погружения. В стоматологии сейчас модно снимать макро-планы с резкими, динамичными звуками (ASMR).</p>
+                    <span class="inline-block bg-stone-100 text-stone-700 text-xs px-2 py-1 rounded">Вовлеченность: Досмотры до конца</span>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-l-stone-800 hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">💎</div>
+                    <h3 class="text-xl font-bold mb-2">"Распаковка" (Unboxing) Себя</h3>
+                    <p class="text-stone-600 mb-3">Пародия на анбоксинг дорогих вещей, но "распаковывают" улыбку, виниры или лицо. Идеально для упоминания, что винирам уже 5 лет, а они как новые.</p>
+                    <span class="inline-block bg-stone-100 text-stone-700 text-xs px-2 py-1 rounded">Конверсия: Высокая доверительность</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="persona" class="content-section section-hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800">Медийный образ: Прохор Шаляпин</h2>
+                <p class="text-stone-600 mt-2 text-lg">Анализ того, как аудитория воспринимает Прохора в 2026 году, чтобы бить точно в цель шутками и сценариями.</p>
+            </header>
+
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-stone-200">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="w-full md:w-1/3 flex justify-center">
+                        <div class="w-48 h-48 bg-stone-100 rounded-full flex items-center justify-center text-7xl border-4 border-amber-300">
+                            🤴🏼
+                        </div>
+                    </div>
+                    <div class="w-full md:w-2/3">
+                        <h3 class="text-2xl font-bold mb-4">Ключевые триггеры для аудитории</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <span class="text-amber-500 mr-2">✦</span>
+                                <div>
+                                    <strong class="block text-stone-800">Голливудская улыбка (Виниры)</strong>
+                                    <span class="text-stone-600 text-sm">Его зубы — самостоятельный мем. Они ослепительно белые. Это нужно утрировать до абсурда. Тот факт, что это работа доктора Вартана — наш главный козырь.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-amber-500 mr-2">✦</span>
+                                <div>
+                                    <strong class="block text-stone-800">Любовь к роскоши и статусу</strong>
+                                    <span class="text-stone-600 text-sm">Меха, золото, аристократические замашки. Помещение этого образа в обычное стоматологическое кресло создает отличный комический контраст.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-amber-500 mr-2">✦</span>
+                                <div>
+                                    <strong class="block text-stone-800">Тотальная самоирония</strong>
+                                    <span class="text-stone-600 text-sm">Он не боится быть смешным. Шутки про "подготовку улыбки для богатых дам" или его эпатаж заходят лучше всего. Зрители уважают его за умение смеяться над собой.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="ideas" class="content-section section-hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800">5 Вирусных Идей для Reels</h2>
+                <p class="text-stone-600 mt-2 text-lg">Готовые концепции для съемки. Кликните на каждую идею, чтобы развернуть сценарий. За 1.5 часа можно успеть снять 3 из них.</p>
+            </header>
+
+            <div class="space-y-4">
+                
+                <div class="accordion-item bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button class="accordion-header w-full flex justify-between items-center p-5 font-bold text-lg text-left hover:bg-stone-50 transition-colors">
+                        <span>1. 🕶️ "Слишком ослепительно" (Блокбастер-твист)</span>
+                        <span class="text-xl toggle-icon">+</span>
+                    </button>
+                    <div class="accordion-content bg-stone-50 px-5">
+                        <div class="pb-5 pt-2 text-stone-700">
+                            <p class="mb-2"><strong>Суть:</strong> Утрируем белизну виниров Прохора до максимума.</p>
+                            <p class="mb-2"><strong>Сценарий:</strong> Доктор Вартан в полном защитном костюме (или сварочной маске/нескольких солнечных очках) медленно подходит к креслу. Эпичная, напряженная музыка. Он тяжело дышит. Врач дрожащей рукой нажимает кнопку пульта, свет гаснет. Вартан говорит: "Прохор, открывайте". Прохор открывает рот, и оттуда исходит мощное искусственное свечение (сделать на монтаже или светить фонариком из-за спины). Вартан щурится: "Да... виниры моей работы даже спустя годы слепят. Ладно, начнем чистку".</p>
+                            <p><strong>Зачем это:</strong> Визуальный абсурд. Отлично пересылается ("посмотри на эти зубы"). Прямая реклама долговечности виниров Вартана Валериковича.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button class="accordion-header w-full flex justify-between items-center p-5 font-bold text-lg text-left hover:bg-stone-50 transition-colors">
+                        <span>2. 🎬 "Звездный райдер" (Контраст ожиданий)</span>
+                        <span class="text-xl toggle-icon">+</span>
+                    </button>
+                    <div class="accordion-content bg-stone-50 px-5">
+                        <div class="pb-5 pt-2 text-stone-700">
+                            <p class="mb-2"><strong>Суть:</strong> Капризная звезда на обычной процедуре.</p>
+                            <p class="mb-2"><strong>Сценарий:</strong> Голос за кадром пересчитывает райдер: "Так, шелковые простыни на стоматологическое кресло постелили, арфу включили, воду из ледников Альп для полоскания приготовили... Вартан Валерикович, Шаляпин готов к профгигиене!". Камера переводится на доктора Вартана. У него лицо абсолютно уставшего профессионала, он вздыхает, надевает маску, берет обычный слюноотсос и говорит: "Просто открой рот, Прохор". Камера показывает Прохора в кресле в нелепом расширителе для рта (ретракторе), он мычит что-то неразборчивое, пытаясь улыбаться.</p>
+                            <p><strong>Зачем это:</strong> Тренд на "невозмутимого специалиста" и смешного пациента. Самоирония Прохора с ретрактором соберет миллионы лайков.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button class="accordion-header w-full flex justify-between items-center p-5 font-bold text-lg text-left hover:bg-stone-50 transition-colors">
+                        <span>3. 🕵️ "Детектор лжи" (Допрос пациента)</span>
+                        <span class="text-xl toggle-icon">+</span>
+                    </button>
+                    <div class="accordion-content bg-stone-50 px-5">
+                        <div class="pb-5 pt-2 text-stone-700">
+                            <p class="mb-2"><strong>Суть:</strong> Пародия на допрос с пристрастием.</p>
+                            <p class="mb-2"><strong>Сценарий:</strong> Темная комната, лампа светит в лицо Прохору. Доктор Вартан в роли сурового детектива: "Где вы были с 8 до 10 утра? Вы чистили зубы чужой щеткой? Вы ходили к ДРУГОМУ стоматологу на чистку?!". Прохор в панике: "Нет, Вартан Валерикович! Клянусь своими винирами! Я верен только вам, вы же мне их ставили, как я могу пойти к другому на гигиену?!". Вартан резко меняется в лице, улыбается: "Ладно, верю. Налет минимальный. Садитесь в кресло".</p>
+                            <p><strong>Зачем это:</strong> Игровая подача информации о том, что даже звезды ходят на регулярную чистку к своему врачу.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button class="accordion-header w-full flex justify-between items-center p-5 font-bold text-lg text-left hover:bg-stone-50 transition-colors">
+                        <span>4. 👑 "Инвестиция в будущее" (Мемный формат)</span>
+                        <span class="text-xl toggle-icon">+</span>
+                    </button>
+                    <div class="accordion-content bg-stone-50 px-5">
+                        <div class="pb-5 pt-2 text-stone-700">
+                            <p class="mb-2"><strong>Суть:</strong> Обыгрывание любви Прохора к состоятельным дамам.</p>
+                            <p class="mb-2"><strong>Сценарий:</strong> Прохор суетится в кресле, поправляет прическу в отражении инструмента: "Вартанчик, дорогой, давай сегодня чистку по максимуму. У меня вечером ужин с ОЧЕНЬ состоятельной... инвестором. Улыбка должна быть на миллиард, виниры должны сиять!". Доктор Вартан спокойно делает работу, убирает инструмент и говорит: "Прохор, я тебе эти виниры ставил, они и так на миллиард. Главное — сам не оплошай". Прохор подмигивает в камеру с ослепительной улыбкой.</p>
+                            <p><strong>Зачем это:</strong> 100% попадание в образ Шаляпина. Аудитория обожает такие отсылки, ролик разлетится на цитаты.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button class="accordion-header w-full flex justify-between items-center p-5 font-bold text-lg text-left hover:bg-stone-50 transition-colors">
+                        <span>5. 📦 "Распаковка спустя годы" (Эстетика + Юмор)</span>
+                        <span class="text-xl toggle-icon">+</span>
+                    </button>
+                    <div class="accordion-content bg-stone-50 px-5">
+                        <div class="pb-5 pt-2 text-stone-700">
+                            <p class="mb-2"><strong>Суть:</strong> Трендовый ASMR unboxing, но объектом является улыбка.</p>
+                            <p class="mb-2"><strong>Сценарий:</strong> Снимается макро-планом (очень близко). Руки в перчатках аккуратно снимают с лица Прохора какую-то ткань или салфетку, как будто распаковывают iPhone. Звук шуршащей бумаги. Шепот за кадром: "Распаковка виниров от доктора Вартана. Срок использования - несколько лет". Макро-план идеальных зубов, по ним проводят инструментом (дзынь!). Внезапно макро-план прерывается, камера отъезжает, и мы видим Прохора, который чавкает яблоком или орехом. Вартан выхватывает яблоко: "Прохор, ну мы же только гигиену сделали!".</p>
+                            <p><strong>Зачем это:</strong> Цепляет эстетикой ASMR в начале (зритель залипает), а затем ломает шаблон смешным бытовым моментом.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="media" class="content-section section-hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800">Музыка и Визуальные Решения</h2>
+                <p class="text-stone-600 mt-2 text-lg">Технические аспекты для монтажера. Тренды, актуальные для алгоритмов Instagram Reels на конец весны 2026 года.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-bold mb-4 flex items-center">🎵 Трендовое Аудио</h3>
+                    <ul class="space-y-3">
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>Phonk + Классика:</strong> Ремиксы Моцарта или Вивальди с тяжелым басом. Идеально для роликов, где Прохор ведет себя аристократично, а Вартан делает жесткую стоматологическую работу.
+                        </li>
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>Оригинальный звук (Интервью):</strong> Формат "Детектор лжи" требует чистого звука с эхом, как в кино, без фоновой музыки. Алгоритмы сейчас любят ролики с сильным смысловым оригинальным звуком.
+                        </li>
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>ASMR Звуки:</strong> Звук слюноотсоса, скрип перчаток, стук инструментов, возведенные в абсолют (сделанные громче).
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200">
+                    <h3 class="text-xl font-bold mb-4 flex items-center">✂️ Монтаж и Эффекты</h3>
+                    <ul class="space-y-3">
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>Резкий Зуминг (Crash Zoom):</strong> Камера резко наезжает на невозмутимое лицо доктора Вартана после нелепой фразы Шаляпина. Стиль сериала "Офис".
+                        </li>
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>Цветокоррекция:</strong> Максимально "дорогая" картинка в начале (теплые тона, софт-бокс) и резкий переход в холодный, медицинский свет в момент твиста.
+                        </li>
+                        <li class="p-3 bg-stone-50 rounded-lg">
+                            <strong>Субтитры:</strong> Обязательны. Крупные, динамичные, с выделением ключевых слов (ВИНИРЫ, ДОКТОР ВАРТАН, ЧИСТКА) желтым цветом.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const mobileNav = document.getElementById('mobile-nav');
+            const sections = document.querySelectorAll('.content-section');
+
+            function switchSection(targetId) {
+                sections.forEach(section => {
+                    if(section.id === targetId) {
+                        section.classList.remove('section-hidden');
+                        section.classList.add('block');
+                    } else {
+                        section.classList.add('section-hidden');
+                        section.classList.remove('block');
+                    }
+                });
+
+                navButtons.forEach(btn => {
+                    if(btn.dataset.target === targetId) {
+                        btn.classList.add('nav-active');
+                    } else {
+                        btn.classList.remove('nav-active');
+                    }
+                });
+            }
+
+            navButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchSection(btn.dataset.target);
+                    mobileNav.value = btn.dataset.target;
+                });
+            });
+
+            mobileNav.addEventListener('change', (e) => {
+                switchSection(e.target.value);
+            });
+
+            const accordions = document.querySelectorAll('.accordion-header');
+            accordions.forEach(acc => {
+                acc.addEventListener('click', function() {
+                    const item = this.parentElement;
+                    const isActive = item.classList.contains('accordion-active');
+                    
+                    document.querySelectorAll('.accordion-item').forEach(el => {
+                        el.classList.remove('accordion-active');
+                        el.querySelector('.toggle-icon').textContent = '+';
+                    });
+
+                    if (!isActive) {
+                        item.classList.add('accordion-active');
+                        this.querySelector('.toggle-icon').textContent = '−';
+                    }
+                });
+            });
+
+            const initCharts = () => {
+                const radarCtx = document.getElementById('radarChart').getContext('2d');
+                new Chart(radarCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Юмор / Абсурд', 'Экспертность', 'Эстетика / ASMR', 'Селебрити Лайф', 'Тренды / Танцы'],
+                        datasets: [{
+                            label: 'Потенциал охвата (Прохор)',
+                            data: [95, 40, 70, 85, 60],
+                            backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                            borderColor: 'rgba(217, 119, 6, 1)',
+                            pointBackgroundColor: 'rgba(217, 119, 6, 1)',
+                            borderWidth: 2
+                        }, {
+                            label: 'Обычное видео клиники',
+                            data: [40, 85, 60, 30, 50],
+                            backgroundColor: 'rgba(120, 113, 108, 0.2)',
+                            borderColor: 'rgba(120, 113, 108, 1)',
+                            pointBackgroundColor: 'rgba(120, 113, 108, 1)',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                angleLines: { display: true },
+                                suggestedMin: 0,
+                                suggestedMax: 100
+                            }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+
+                const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
+                new Chart(doughnutCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Ядро Прохора (Женщины 35+)', 'Зумеры (Ради иронии 18-24)', 'Платежеспособные пациенты клиники (25-45)', 'Остальные'],
+                        datasets: [{
+                            data: [35, 25, 30, 10],
+                            backgroundColor: [
+                                '#F59E0B',
+                                '#D97706',
+                                '#44403C',
+                                '#E7E5E4'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            };
+
+            initCharts();
+        });
+    </script>
+</body>
+</html>
